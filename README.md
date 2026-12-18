@@ -29,3 +29,11 @@ Apply `db/003_seat_holds.sql` once after migrations 001 and 002, before starting
 Send `POST /api/holds` with the signed-in session, fresh CSRF header and JSON body `{"seatId":7}`. A successful response (200) contains `seatId` and the UTC deadline `expiresAt`. The hold lasts five minutes or until the event starts, whichever comes first. Retrying as the same customer during a hold returns the existing deadline.
 
 Redis serializes attempts. PostgreSQL locks the seat row and stores the owner and deadline. Expired holds immediately stop affecting availability and the next successful request overwrites the old fields. A missing seat returns 404. A booked seat, another customer's active hold or an event that has started returns 409. A hold does not confirm a booking.
+
+## Booking confirmation and history
+
+After a successful hold, send `POST /api/bookings/confirm` with the same signed-in session, CSRF header and JSON body `{"seatId":7}`. The server takes the amount in paise from the seat. This step records a booking without processing a payment.
+
+A successful request returns 200 with the receipt. Retrying after confirmation returns the same active booking for its owner. Missing, expired or other customers' holds return 409 when there is no active booking for the caller. Confirmation uses the same Redis lock as holds. The database transaction consumes the hold and inserts the booking together.
+
+Call `GET /api/bookings?page=0&size=20` to see the signed-in customer's bookings, newest first, including cancelled entries. The maximum page size is 100.

@@ -43,6 +43,16 @@ public class Seat {
         return Optional.of(holdUntil);
     }
 
+    public boolean consumeHold(long customerId, Instant now) {
+        if (holdOwnerId == null || !holdOwnerId.equals(customerId) || holdUntil == null
+                || !now.isBefore(holdUntil) || !now.isBefore(event.getStartsAt())) {
+            return false;
+        }
+        holdOwnerId = null;
+        holdUntil = null;
+        return true;
+    }
+
     protected Seat() {}
 
     public Seat(Event event, String label, long pricePaise) {

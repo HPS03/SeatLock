@@ -1,0 +1,55 @@
+package io.github.hps03.seatlock.api;
+
+import io.github.hps03.seatlock.domain.AppUser;
+import io.github.hps03.seatlock.domain.Booking;
+import io.github.hps03.seatlock.repository.AppUserRepository;
+import io.github.hps03.seatlock.repository.BookingRepository;
+import io.github.hps03.seatlock.repository.SeatRepository;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class BookingService {
+    private final AppUserRepository users;
+    private final SeatRepository seats;
+    private final BookingRepository bookings;
+
+    public BookingService(AppUserRepository users, SeatRepository seats, BookingRepository bookings) {
+        this.users = users;
+        this.seats = seats;
+        this.bookings = bookings;
+    }
+
+    private AppUser customer(String email) {
+        return users.findByEmail(email).orElseThrow(ResourceNotFoundException::new);
+    }
+
+    @Transactional(timeout = 5)
+    public BookingResponse confirm(long seatId, String email) {
+        var user = customer(email);
+        var seat = seats.findForUpdate(seatId).orElseThrow(ResourceNotFoundException::new);
+        var active = bookings.findBySeat_IdAndCancelledAtIsNull(seatId);
+        if (active.isPresent()) {
+            // A retry after a lost response should return the original receipt.
+            return active.filter(b -> b.getCustomer().getId().equals(user.getId()))
+                    .map(BookingResponse::from).orElseThrow(SeatUnavailableException::new);
+        }
+
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        if (!seat.consumeHold(user.getId(), now)) {
+            throw new SeatUnavailableException();
+        }
+        var booking = new Booking(user, seat, now, seat.getPricePaise());
+        return BookingResponse.from(bookings.saveAndFlush(booking));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<BookingResponse> history(String email, int page, int size) {
+        return bookings.findByCustomer_IdOrderByBookedAtDescIdDesc(
+                customer(email).getId(), PageRequest.of(page, size)).map(BookingResponse::from);
+    }
+}
