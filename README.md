@@ -21,3 +21,15 @@ Run `mvn test` for the startup check. It uses an in-memory H2 database in Postgr
 Before the first startup, run `psql -U seatlock -h localhost -d seatlock -v ON_ERROR_STOP=1 -f db/001_initial.sql` from the project root against an empty database. Adjust the connection flags for your environment.
 
 Seat labels are unique within an event. Prices and booked amounts use integer paise. Each booking records one seat and preserves the amount paid. A PostgreSQL partial unique index prevents duplicate active bookings while retaining cancellation history. The H2 startup check does not exercise that index.
+
+## Customer sign-in
+
+Use a same-origin client and keep the session cookie between requests. Use HTTPS outside local development.
+
+1. Call `GET /api/auth/csrf`. Send the returned `token` using the returned `headerName` on each POST.
+2. To register, POST JSON to `/api/auth/register` with `email` and `password` (12–128 characters). Expect 201 on success or 409 for a duplicate email.
+3. POST `email` and `password` as URL-encoded form fields to `/api/auth/login`. Expect 204 on success or 401 for invalid credentials.
+4. Fetch a fresh CSRF token after login. Call `GET /api/auth/me` to read the signed-in email.
+5. POST to `/api/auth/logout` with the refreshed token to invalidate the session. Fetch a new token before signing in again.
+
+Run `mvn -Dtest=AuthFlowTest test` to exercise this flow against H2.
