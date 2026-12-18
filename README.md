@@ -32,8 +32,16 @@ Redis serializes attempts. PostgreSQL locks the seat row and stores the owner an
 
 ## Booking confirmation and history
 
-After a successful hold, send `POST /api/bookings/confirm` with the same signed-in session, CSRF header and JSON body `{"seatId":7}`. The server takes the amount in paise from the seat. This step records a booking without processing a payment.
+After a successful hold, send `POST /api/bookings/confirm` with the same signed-in session, CSRF header and JSON body `{"seatId":7,"expectedTotalPaise":13000}` using the total from your quote. The server calculates the final amount from the seat and configured fee. This step records a booking without processing a payment.
 
 A successful request returns 200 with the receipt. Retrying after confirmation returns the same active booking for its owner. Missing, expired or other customers' holds return 409 when there is no active booking for the caller. Confirmation uses the same Redis lock as holds. The database transaction consumes the hold and inserts the booking together.
 
 Call `GET /api/bookings?page=0&size=20` to see the signed-in customer's bookings, newest first, including cancelled entries. The maximum page size is 100.
+
+## Booking prices
+
+Apply `db/004_booking_fee.sql` once after migration 003. Existing bookings retain their totals with a zero fee. Set `BOOKING_FEE_PAISE` to a nonnegative flat fee per paid seat. The default is zero and free seats remain free.
+
+While signed in, call `GET /api/bookings/quote?seatId=7` before confirmation. For example, a ₹125 seat with a ₹5 fee returns `{"basePaise":12500,"feePaise":500,"totalPaise":13000}`. A quote does not reserve a seat.
+
+Send `totalPaise` as `expectedTotalPaise` when confirming. A mismatch or an omitted total for a nonzero fee returns 409. Refresh the quote and review it before retrying. The original seat-only request remains valid with zero fees. Receipts and history include the saved `price` breakdown and retain `amountPaise` as the total.

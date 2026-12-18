@@ -24,6 +24,9 @@ public class Booking {
     @Column(name = "amount_paise", nullable = false)
     private long amountPaise;
 
+    @Column(name = "fee_paise", nullable = false)
+    private long feePaise;
+
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
@@ -33,13 +36,19 @@ public class Booking {
     protected Booking() {}
 
     public Booking(AppUser customer, Seat seat, Instant bookedAt, long amountPaise) {
+        this(customer, seat, bookedAt, new PriceBreakdown(amountPaise, 0, amountPaise));
+    }
+
+    public Booking(AppUser customer, Seat seat, Instant bookedAt, PriceBreakdown price) {
         this.customer = customer;
         this.seat = seat;
         this.bookedAt = bookedAt;
-        if (amountPaise < 0) {
-            throw new IllegalArgumentException("Amount cannot be negative");
-        }
-        this.amountPaise = amountPaise;
+        this.amountPaise = price.totalPaise();
+        this.feePaise = price.feePaise();
+    }
+
+    public PriceBreakdown getPrice() {
+        return new PriceBreakdown(amountPaise - feePaise, feePaise, amountPaise);
     }
 
     public Long getId() { return id; }

@@ -13,7 +13,8 @@ import static org.junit.jupiter.api.Assertions.*;
     "spring.datasource.url=jdbc:h2:mem:confirmation;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
     "spring.datasource.username=sa",
     "spring.datasource.password=",
-    "spring.jpa.hibernate.ddl-auto=create-drop"
+    "spring.jpa.hibernate.ddl-auto=create-drop",
+    "seatlock.booking.fee-paise=500"
 })
 class BookingServiceTest {
     @Autowired BookingService bookings;
@@ -31,13 +32,21 @@ class BookingServiceTest {
         var event = events.save(new Event(venue, "Show", Instant.now().plusSeconds(3600)));
         long id = seats.save(new Seat(event, "A1", 12500)).getId();
 
-        assertThrows(SeatUnavailableException.class, () -> bookings.confirm(id, owner));
+        assertThrows(SeatUnavailableException.class, () -> bookings.confirm(id, owner, 13000L));
         holds.reserve(id, owner);
-        assertThrows(SeatUnavailableException.class, () -> bookings.confirm(id, other));
-        var receipt = bookings.confirm(id, owner);
-        assertEquals(12500L, receipt.amountPaise());
-        assertEquals(receipt, bookings.confirm(id, owner));
-        assertThrows(SeatUnavailableException.class, () -> bookings.confirm(id, other));
+        assertThrows(SeatUnavailableException.class, () -> bookings.confirm(id, other, 13000L));
+        var quote = bookings.quote(id);
+        assertEquals(12500L, quote.basePaise());
+        assertEquals(500L, quote.feePaise());
+        assertEquals(13000L, quote.totalPaise());
+        var conflict = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> bookings.confirm(id, owner, 12500L));
+        assertEquals(409, conflict.getStatusCode().value());
+        var receipt = bookings.confirm(id, owner, 13000L);
+        assertEquals(13000L, receipt.amountPaise());
+        assertEquals(quote, receipt.price());
+        assertEquals(receipt, bookings.confirm(id, owner, 13000L));
+        assertThrows(SeatUnavailableException.class, () -> bookings.confirm(id, other, 13000L));
         assertThrows(SeatUnavailableException.class, () -> holds.reserve(id, other));
         assertEquals(1L, bookings.history(owner, 0, 20).getTotalElements());
         assertEquals(receipt, bookings.history(owner, 0, 20).getContent().getFirst());

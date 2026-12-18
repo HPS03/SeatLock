@@ -2,6 +2,9 @@ package io.github.hps03.seatlock.api;
 
 import io.github.hps03.seatlock.domain.AppUser;
 import io.github.hps03.seatlock.domain.Booking;
+import io.github.hps03.seatlock.domain.PriceBreakdown;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import io.github.hps03.seatlock.repository.AppUserRepository;
 import io.github.hps03.seatlock.repository.BookingRepository;
 import io.github.hps03.seatlock.repository.SeatRepository;
@@ -18,7 +21,11 @@ public class BookingService {
     private final SeatRepository seats;
     private final BookingRepository bookings;
 
-    public BookingService(AppUserRepository users, SeatRepository seats, BookingRepository bookings) {
+    private final PricingService pricing;
+
+    public BookingService(AppUserRepository users, SeatRepository seats, BookingRepository bookings,
+                          PricingService pricing) {
+        this.pricing = pricing;
         this.users = users;
         this.seats = seats;
         this.bookings = bookings;
@@ -28,8 +35,14 @@ public class BookingService {
         return users.findByEmail(email).orElseThrow(ResourceNotFoundException::new);
     }
 
+    @Transactional(readOnly = true)
+    public PriceBreakdown quote(long seatId) {
+        var seat = seats.findById(seatId).orElseThrow(ResourceNotFoundException::new);
+        return pricing.quote(seat.getPricePaise());
+    }
+
     @Transactional(timeout = 5)
-    public BookingResponse confirm(long seatId, String email) {
+    public BookingResponse confirm(long seatId, String email, Long expectedTotalPaise) {
         var user = customer(email);
         var seat = seats.findForUpdate(seatId).orElseThrow(ResourceNotFoundException::new);
         var active = bookings.findBySeat_IdAndCancelledAtIsNull(seatId);
@@ -39,11 +52,16 @@ public class BookingService {
                     .map(BookingResponse::from).orElseThrow(SeatUnavailableException::new);
         }
 
+        var price = pricing.quote(seat.getPricePaise());
+        if (!price.accepts(expectedTotalPaise)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Review the current price before confirming");
+        }
+
         Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         if (!seat.consumeHold(user.getId(), now)) {
             throw new SeatUnavailableException();
         }
-        var booking = new Booking(user, seat, now, seat.getPricePaise());
+        var booking = new Booking(user, seat, now, price);
         return BookingResponse.from(bookings.saveAndFlush(booking));
     }
 
