@@ -1,6 +1,8 @@
 package io.github.hps03.seatlock.repository;
 
 import io.github.hps03.seatlock.domain.Seat;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,6 +14,10 @@ public interface SeatRepository extends JpaRepository<Seat, Long> {
 
     Optional<Seat> findByEvent_IdAndLabel(Long eventId, String label);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Seat s where s.id = :id")
+    Optional<Seat> findForUpdate(@Param("id") long id);
+
     interface SeatAvailability {
         long getId();
         String getLabel();
@@ -21,7 +27,9 @@ public interface SeatRepository extends JpaRepository<Seat, Long> {
 
     @Query(value = """
             SELECT s.id AS "id", s.label AS "label", s.price_paise AS "pricePaise",
-                   CASE WHEN e.starts_at > :now AND NOT EXISTS (
+                   CASE WHEN e.starts_at > :now
+                       AND (s.hold_until IS NULL OR s.hold_until <= :now)
+                       AND NOT EXISTS (
                        SELECT 1 FROM bookings b
                        WHERE b.seat_id = s.id AND b.cancelled_at IS NULL
                    ) THEN TRUE ELSE FALSE END AS "available"

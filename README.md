@@ -4,7 +4,7 @@ undefined
 - `POST /api/admin/events/{eventId}/seats` requires an admin session and CSRF header. Send `{"label":"A1","pricePaise":12000}` for a ₹120 seat. Labels are trimmed and case-sensitive. Duplicate labels within an event and attempts to add seats after the start return 409.
 - `GET /api/events/{eventId}/seats` returns a public list ordered by label. Each entry includes `id`, `label`, `pricePaise` and `available`. An unknown event returns 404. A known event without seats returns an empty list.
 
-Availability reflects active bookings and the event start time at the time of the query. Reading the list does not reserve a seat.
+Availability reflects active holds, active bookings and the event start time at the time of the query. Reading the list does not reserve a seat.
 
 ## Optional Redis cache
 
@@ -20,4 +20,12 @@ Run `mvn -Dtest=EventCacheTest test` to check the cache logic with mocked Redis 
 
 Run a short database transaction inside the callback, including its commit. Keep payment calls and user interaction outside the lease. Release checks the request token atomically so a delayed request cannot delete a newer lock. The lease can expire while work is running. PostgreSQL's unique active-booking index remains the final safeguard.
 
-This component is ready for the reservation service. No reservation endpoint is exposed yet. Run `mvn -Dtest=SeatLockTest test` for the mocked Redis tests.
+Run `mvn -Dtest=SeatLockTest test` for the mocked Redis tests.
+
+## Temporary seat holds
+
+Apply `db/003_seat_holds.sql` once after migrations 001 and 002, before starting this version. Redis must be running for hold requests even when the event cache is disabled.
+
+Send `POST /api/holds` with the signed-in session, fresh CSRF header and JSON body `{"seatId":7}`. A successful response (200) contains `seatId` and the UTC deadline `expiresAt`. The hold lasts five minutes or until the event starts, whichever comes first. Retrying as the same customer during a hold returns the existing deadline.
+
+Redis serializes attempts. PostgreSQL locks the seat row and stores the owner and deadline. Expired holds immediately stop affecting availability and the next successful request overwrites the old fields. A missing seat returns 404. A booked seat, another customer's active hold or an event that has started returns 409. A hold does not confirm a booking.

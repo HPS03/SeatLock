@@ -1,6 +1,9 @@
 package io.github.hps03.seatlock.domain;
 
 import jakarta.persistence.*;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Optional;
 
 @Entity
 @Table(name = "seats", uniqueConstraints = @UniqueConstraint(columnNames = {"event_id", "label"}))
@@ -18,6 +21,27 @@ public class Seat {
 
     @Column(name = "price_paise", nullable = false)
     private long pricePaise;
+
+    @Column(name = "hold_owner_id")
+    private Long holdOwnerId;
+
+    @Column(name = "hold_until")
+    private Instant holdUntil;
+
+    // Repeating the same request cannot extend an active hold.
+    public Optional<Instant> tryHold(long customerId, Instant now) {
+        Instant start = event.getStartsAt();
+        if (!now.isBefore(start)) {
+            return Optional.empty();
+        }
+        if (holdUntil != null && now.isBefore(holdUntil)) {
+            return holdOwnerId.equals(customerId) ? Optional.of(holdUntil) : Optional.empty();
+        }
+        Instant deadline = now.plus(Duration.ofMinutes(5));
+        holdUntil = deadline.isBefore(start) ? deadline : start;
+        holdOwnerId = customerId;
+        return Optional.of(holdUntil);
+    }
 
     protected Seat() {}
 
