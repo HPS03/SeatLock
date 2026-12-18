@@ -21,7 +21,10 @@ public class EventController {
     private final EventRepository events;
     private final VenueRepository venues;
 
-    public EventController(EventRepository events, VenueRepository venues) {
+    private final EventCache cache;
+
+    public EventController(EventRepository events, VenueRepository venues, EventCache cache) {
+        this.cache = cache;
         this.events = events;
         this.venues = venues;
     }
@@ -46,10 +49,9 @@ public class EventController {
     }
 
     @GetMapping("/events/{id}")
-    @Transactional(readOnly = true)
     public EventResponse details(@PathVariable long id) {
-        return events.findById(id).map(EventResponse::from)
-                .orElseThrow(ResourceNotFoundException::new);
+        return cache.get(id, () -> events.findById(id).map(EventResponse::from)
+                .orElseThrow(ResourceNotFoundException::new));
     }
 
     @PostMapping("/admin/events")

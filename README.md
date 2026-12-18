@@ -5,3 +5,11 @@ undefined
 - `GET /api/events/{eventId}/seats` returns a public list ordered by label. Each entry includes `id`, `label`, `pricePaise` and `available`. An unknown event returns 404. A known event without seats returns an empty list.
 
 Availability reflects active bookings and the event start time at the time of the query. Reading the list does not reserve a seat.
+
+## Optional Redis cache
+
+Set `EVENT_CACHE_ENABLED=true` to cache successful `GET /api/events/{id}` responses for five minutes. The default is off. Spring Boot connects to localhost on port 6379 by default. Set `SPRING_DATA_REDIS_URL` in the server environment to use another Redis instance. Use a separate Redis database per environment.
+
+On a cache miss, SeatLock loads the event and venue from PostgreSQL and stores the JSON response under `seatlock:event:v1:{id}`. Redis connection failures fall back to PostgreSQL. Direct edits to event or venue data can take up to five minutes to appear. The event list and seat availability always query PostgreSQL.
+
+Run `mvn -Dtest=EventCacheTest test` to check the cache logic with mocked Redis operations.
