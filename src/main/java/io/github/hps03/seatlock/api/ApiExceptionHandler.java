@@ -1,5 +1,6 @@
 package io.github.hps03.seatlock.api;
 
+import io.github.hps03.seatlock.locking.LockServiceUnavailableException;
 import java.util.TreeMap;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -31,6 +32,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ProblemDetail missing() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Resource not found.");
+    }
+
+    @ExceptionHandler(LockServiceUnavailableException.class)
+    public ProblemDetail lockServiceUnavailable() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "Seat reservations are temporarily unavailable. Please retry.");
     }
 
     @ExceptionHandler(SeatUnavailableException.class)

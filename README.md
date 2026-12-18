@@ -13,3 +13,11 @@ Set `EVENT_CACHE_ENABLED=true` to cache successful `GET /api/events/{id}` respon
 On a cache miss, SeatLock loads the event and venue from PostgreSQL and stores the JSON response under `seatlock:event:v1:{id}`. Redis connection failures fall back to PostgreSQL. Direct edits to event or venue data can take up to five minutes to appear. The event list and seat availability always query PostgreSQL.
 
 Run `mvn -Dtest=EventCacheTest test` to check the cache logic with mocked Redis operations.
+
+## Seat write lock
+
+`SeatLock.withLock(seatId, work)` acquires a ten-second Redis lease for a single seat. All application instances must share the same Redis database. The event cache switch does not control locking. Contention returns HTTP 409. If Redis cannot confirm acquisition, the callback is skipped and the API returns 503.
+
+Run a short database transaction inside the callback, including its commit. Keep payment calls and user interaction outside the lease. Release checks the request token atomically so a delayed request cannot delete a newer lock. The lease can expire while work is running. PostgreSQL's unique active-booking index remains the final safeguard.
+
+This component is ready for the reservation service. No reservation endpoint is exposed yet. Run `mvn -Dtest=SeatLockTest test` for the mocked Redis tests.
