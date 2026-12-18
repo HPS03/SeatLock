@@ -3,6 +3,10 @@ package io.github.hps03.seatlock.api;
 import io.github.hps03.seatlock.domain.*;
 import io.github.hps03.seatlock.repository.*;
 import java.time.Instant;
+import io.github.hps03.seatlock.events.BookingOutbox;
+import io.github.hps03.seatlock.events.BookingPublisher;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.jdbc.Sql;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,9 +18,12 @@ import static org.junit.jupiter.api.Assertions.*;
     "spring.datasource.username=sa",
     "spring.datasource.password=",
     "spring.jpa.hibernate.ddl-auto=create-drop",
-    "seatlock.booking.fee-paise=500"
+    "seatlock.booking.fee-paise=500",
+    "seatlock.kafka.enabled=true"
 })
 class BookingServiceTest {
+    @MockitoBean BookingPublisher publisher;
+    @Autowired BookingOutbox outbox;
     @Autowired BookingService bookings;
     @Autowired HoldService holds;
     @Autowired AppUserRepository users;
@@ -25,6 +32,7 @@ class BookingServiceTest {
     @Autowired SeatRepository seats;
 
     @Test
+    @Sql("file:db/006_booking_outbox.sql")
     void onlyOwnerCanConfirmAndRetriesReturnOneReceipt() {
         var owner = users.save(new AppUser("owner@example.org", "test")).getEmail();
         var other = users.save(new AppUser("other@example.org", "test")).getEmail();
@@ -42,10 +50,13 @@ class BookingServiceTest {
         var conflict = assertThrows(org.springframework.web.server.ResponseStatusException.class,
                 () -> bookings.confirm(id, owner, 12500L));
         assertEquals(409, conflict.getStatusCode().value());
+        assertTrue(outbox.pending().isEmpty());
         var receipt = bookings.confirm(id, owner, 13000L);
         assertEquals(13000L, receipt.amountPaise());
         assertEquals(quote, receipt.price());
         assertEquals(receipt, bookings.confirm(id, owner, 13000L));
+        assertEquals(1, outbox.pending().size());
+        assertEquals(receipt.id(), outbox.pending().getFirst().bookingId());
         assertThrows(SeatUnavailableException.class, () -> bookings.confirm(id, other, 13000L));
         assertThrows(SeatUnavailableException.class, () -> holds.reserve(id, other));
         assertEquals(1L, bookings.history(owner, 0, 20).getTotalElements());

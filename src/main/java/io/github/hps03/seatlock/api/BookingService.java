@@ -1,5 +1,6 @@
 package io.github.hps03.seatlock.api;
 
+import io.github.hps03.seatlock.events.BookingOutbox;
 import io.github.hps03.seatlock.domain.AppUser;
 import io.github.hps03.seatlock.domain.Booking;
 import io.github.hps03.seatlock.domain.PriceBreakdown;
@@ -22,9 +23,11 @@ public class BookingService {
     private final BookingRepository bookings;
 
     private final PricingService pricing;
+    private final BookingOutbox outbox;
 
     public BookingService(AppUserRepository users, SeatRepository seats, BookingRepository bookings,
-                          PricingService pricing) {
+                          PricingService pricing, BookingOutbox outbox) {
+        this.outbox = outbox;
         this.pricing = pricing;
         this.users = users;
         this.seats = seats;
@@ -62,7 +65,9 @@ public class BookingService {
             throw new SeatUnavailableException();
         }
         var booking = new Booking(user, seat, now, price);
-        return BookingResponse.from(bookings.saveAndFlush(booking));
+        var receipt = BookingResponse.from(bookings.saveAndFlush(booking));
+        outbox.enqueue(receipt);
+        return receipt;
     }
 
     @Transactional(readOnly = true)

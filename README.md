@@ -8,3 +8,13 @@ Set `DEMO_PAYMENTS_ENABLED=true` in a local demo environment to enable the follo
 1. Sign in as the booking owner. Use the booking ID from the receipt in `GET /api/bookings/{id}/demo-payment`.
 2. POST to the same URL with your CSRF header and JSON such as `{"scenario":"DECLINE","expectedAmountPaise":13000}`. Use the receipt's exact amount. Never enter payment credentials.
 3. Retry with `APPROVE` to move from `DEMO_DECLINED` to `DEMO_APPROVED`. Further attempts preserve that approval. Cancelled bookings and mismatched amounts return 409. Free bookings need no attempt.
+
+## Optional Kafka booking confirmations
+
+1. Apply `db/006_booking_outbox.sql` after migration 005.
+2. Create the Kafka topic `seatlock.booking-confirmed.v1` or set `BOOKING_EVENTS_TOPIC` to an existing topic.
+3. Set `KAFKA_BOOTSTRAP_SERVERS` (default `localhost:9092`) and `BOOKING_EVENTS_ENABLED=true` on the application instances. The default is off. Bookings made while disabled are not backfilled.
+
+The booking transaction inserts one pending row per new confirmation. The publisher polls every two seconds, sends up to 50 rows per pass and deletes each row after broker acknowledgment. During an outage, monitor pending rows with `SELECT count(*) FROM booking_outbox;`. Unsent rows remain for retry.
+
+The record key is the booking ID as text. The JSON value contains `bookingId`, `seatId`, `amountPaise` and `bookedAt`. Delivery is at least once. Concurrent publishers or a crash after acknowledgment can produce duplicates. Consumers should deduplicate by booking ID. A confirmation does not indicate payment.
