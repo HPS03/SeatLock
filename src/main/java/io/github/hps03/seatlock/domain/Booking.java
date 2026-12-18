@@ -30,6 +30,12 @@ public class Booking {
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
+    public enum PaymentStatus { UNPAID, NOT_REQUIRED, DEMO_DECLINED, DEMO_APPROVED }
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_status", nullable = false, length = 24)
+    private PaymentStatus paymentStatus;
+
     @Version
     private long version;
 
@@ -45,6 +51,7 @@ public class Booking {
         this.bookedAt = bookedAt;
         this.amountPaise = price.totalPaise();
         this.feePaise = price.feePaise();
+        paymentStatus = amountPaise == 0 ? PaymentStatus.NOT_REQUIRED : PaymentStatus.UNPAID;
     }
 
     public PriceBreakdown getPrice() {
@@ -57,6 +64,18 @@ public class Booking {
     public Instant getBookedAt() { return bookedAt; }
     public long getAmountPaise() { return amountPaise; }
     public Instant getCancelledAt() { return cancelledAt; }
+
+    public PaymentStatus getPaymentStatus() { return paymentStatus; }
+
+    public PaymentStatus simulatePayment(boolean approve) {
+        if (cancelledAt != null) {
+            throw new IllegalStateException("Cancelled booking");
+        }
+        if (paymentStatus == PaymentStatus.UNPAID || paymentStatus == PaymentStatus.DEMO_DECLINED) {
+            paymentStatus = approve ? PaymentStatus.DEMO_APPROVED : PaymentStatus.DEMO_DECLINED;
+        }
+        return paymentStatus;
+    }
 
     public void cancel(Instant when) {
         if (cancelledAt != null || when.isBefore(bookedAt)) {
