@@ -1,0 +1,30 @@
+export type Show = {
+  id: number
+  title: string
+  startsAt: string
+  venueId: number
+  venueName: string
+  city: string
+}
+
+export type EventPage = { items: Show[]; page: number; size: number; total: number }
+
+function validShow(value: unknown): value is Show {
+  if (!value || typeof value !== 'object') return false
+  const show = value as Partial<Show>
+  return Number.isSafeInteger(show.id) && Number.isSafeInteger(show.venueId)
+    && [show.title, show.venueName, show.city].every(v => typeof v === 'string')
+    && typeof show.startsAt === 'string' && Number.isFinite(Date.parse(show.startsAt))
+}
+
+export async function loadEvents(page: number, signal: AbortSignal): Promise<EventPage> {
+  const response = await fetch('/api/events?page=' + page + '&size=8', { signal })
+  if (!response.ok) throw new Error('Event service returned ' + response.status)
+  const data = await response.json()
+  if (!data || data.page !== page || !Number.isSafeInteger(data.total) || data.total < 0
+    || !Number.isSafeInteger(data.size) || data.size < 1
+    || !Array.isArray(data.items) || !data.items.every(validShow)) {
+    throw new Error('Invalid event response')
+  }
+  return data
+}
