@@ -41,7 +41,8 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/events", "/api/events/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/admin/events").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/admin/events",
+                                "/api/admin/events/{eventId}/seats").hasRole("ADMIN")
                         .requestMatchers("/api/admin/**").denyAll()
                         .anyRequest().authenticated())
                 .requestCache(cache -> cache.disable())
