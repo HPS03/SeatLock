@@ -33,3 +33,15 @@ Use a same-origin client and keep the session cookie between requests. Use HTTPS
 5. POST to `/api/auth/logout` with the refreshed token to invalidate the session. Fetch a new token before signing in again.
 
 Run `mvn -Dtest=AuthFlowTest test` to exercise this flow against H2.
+
+## Event catalogue
+
+Apply `db/002_event_admin.sql` once after `db/001_initial.sql` and before starting this version. For a local database, run `psql -h localhost -U seatlock -d seatlock -v ON_ERROR_STOP=1 -1 -f db/002_event_admin.sql`.
+
+All accounts start as customers. A database operator can grant event creation rights by setting `app_users.is_admin` to true for a verified account ID. Sign in again after a role change. Existing sessions retain their previous permissions until invalidated.
+
+- `GET /api/events?page=0&size=20` lists upcoming events in start-time order, then ID order. Page numbers start at zero and size ranges from 1 to 100.
+- `GET /api/events/{id}` returns event and venue details, including for past events.
+- `POST /api/admin/events` requires an admin session and the CSRF header. Send JSON with an existing venue ID, a title and a future timestamp, for example `{"venueId":1,"title":"Music night","startsAt":"2030-05-10T13:30:00Z"}`. Success returns 201 and the event URL in the Location header.
+
+On an empty database, create a venue first with `INSERT INTO venues (name, city) VALUES ('Auditorium', 'Gwalior') RETURNING id;` and use the returned ID.

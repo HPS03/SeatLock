@@ -29,7 +29,8 @@ public class SecurityConfig {
     UserDetailsService accounts(AppUserRepository users) {
         return email -> users.findByEmail(canonicalEmail(email))
                 .map(account -> User.withUsername(account.getEmail())
-                        .password(account.getPasswordHash()).roles("CUSTOMER").build())
+                        .password(account.getPasswordHash())
+                        .roles(account.isAdmin() ? "ADMIN" : "CUSTOMER").build())
                 .orElseThrow(() -> new UsernameNotFoundException("Invalid credentials"));
     }
 
@@ -40,6 +41,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/events", "/api/events/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/admin/events").hasRole("ADMIN")
                         .requestMatchers("/api/admin/**").denyAll()
                         .anyRequest().authenticated())
                 .requestCache(cache -> cache.disable())

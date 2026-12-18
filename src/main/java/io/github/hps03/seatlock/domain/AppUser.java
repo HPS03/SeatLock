@@ -15,6 +15,11 @@ public class AppUser {
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
+    @Column(name = "is_admin", nullable = false)
+    private boolean admin;
+
+    public boolean isAdmin() { return admin; }
+
     protected AppUser() {}
 
     public AppUser(String email, String passwordHash) {
