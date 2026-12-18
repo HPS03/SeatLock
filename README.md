@@ -26,3 +26,13 @@ Before enabling Kafka, apply `db/007_booking_inbox.sql` after migration 006 and 
 With `BOOKING_EVENTS_ENABLED=true`, the consumer group `seatlock-confirmation-inbox-v1` stores each booking confirmation once in `booking_inbox`. Identical redeliveries are safe. A malformed payload, a mismatched key or conflicting details for the same ID go directly to the dead-letter topic. Transient database failures get two retries one second apart before dead-letter delivery.
 
 Inspect the failed record and its exception headers before replaying it. Correct the cause, then republish the original valid confirmation to the source topic with the booking ID as its key. The consumer does not create bookings or change payment status.
+
+## Health and metrics
+
+- `GET /actuator/health/liveness` checks the running application independently of external services.
+- `GET /actuator/health/readiness` includes the database and Redis because seat holds require both. Kafka outages do not block readiness. The outbox retains pending events.
+- `GET /actuator/prometheus` requires a dedicated bearer token. An unset or blank `PROMETHEUS_SCRAPE_TOKEN` denies scraping. An admin session alone does not grant access.
+
+For a local Prometheus instance, supply a random secret through `PROMETHEUS_SCRAPE_TOKEN` and mount the same value at `/run/secrets/seatlock_scrape_token` in Prometheus. Use `monitoring/prometheus.yml` for a same-host deployment on port 8080. For remote scraping, configure the actual target and HTTPS before sending credentials. Keep secrets outside Git.
+
+The counter `seatlock_bookings_confirmed_total` counts newly committed bookings on each instance, including when Kafka is disabled. Returning an existing receipt does not increment it. The counter resets on process restart. Use `sum(rate(seatlock_bookings_confirmed_total[5m]))` for the recent booking rate per second.

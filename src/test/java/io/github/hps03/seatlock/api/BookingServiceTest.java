@@ -3,6 +3,7 @@ package io.github.hps03.seatlock.api;
 import io.github.hps03.seatlock.domain.*;
 import io.github.hps03.seatlock.repository.*;
 import java.time.Instant;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.github.hps03.seatlock.events.BookingOutbox;
 import io.github.hps03.seatlock.events.BookingPublisher;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 })
 class BookingServiceTest {
     @MockitoBean BookingPublisher publisher;
+    @Autowired MeterRegistry metrics;
     @Autowired BookingOutbox outbox;
     @Autowired BookingService bookings;
     @Autowired HoldService holds;
@@ -52,10 +54,13 @@ class BookingServiceTest {
                 () -> bookings.confirm(id, owner, 12500L));
         assertEquals(409, conflict.getStatusCode().value());
         assertTrue(outbox.pending().isEmpty());
+        var counter = metrics.get("seatlock.bookings.confirmed").counter();
+        double before = counter.count();
         var receipt = bookings.confirm(id, owner, 13000L);
         assertEquals(13000L, receipt.amountPaise());
         assertEquals(quote, receipt.price());
         assertEquals(receipt, bookings.confirm(id, owner, 13000L));
+        assertEquals(before + 1.0, counter.count());
         assertEquals(1, outbox.pending().size());
         assertEquals(receipt.id(), outbox.pending().getFirst().bookingId());
         assertThrows(SeatUnavailableException.class, () -> bookings.confirm(id, other, 13000L));

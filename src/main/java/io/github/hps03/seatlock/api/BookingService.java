@@ -11,6 +11,7 @@ import io.github.hps03.seatlock.repository.BookingRepository;
 import io.github.hps03.seatlock.repository.SeatRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -24,9 +25,11 @@ public class BookingService {
 
     private final PricingService pricing;
     private final BookingOutbox outbox;
+    private final ApplicationEventPublisher events;
 
     public BookingService(AppUserRepository users, SeatRepository seats, BookingRepository bookings,
-                          PricingService pricing, BookingOutbox outbox) {
+                          PricingService pricing, BookingOutbox outbox, ApplicationEventPublisher events) {
+        this.events = events;
         this.outbox = outbox;
         this.pricing = pricing;
         this.users = users;
@@ -67,6 +70,7 @@ public class BookingService {
         var booking = new Booking(user, seat, now, price);
         var receipt = BookingResponse.from(bookings.saveAndFlush(booking));
         outbox.enqueue(receipt);
+        events.publishEvent(receipt);
         return receipt;
     }
 
