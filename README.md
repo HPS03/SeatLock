@@ -18,3 +18,11 @@ Set `DEMO_PAYMENTS_ENABLED=true` in a local demo environment to enable the follo
 The booking transaction inserts one pending row per new confirmation. The publisher polls every two seconds, sends up to 50 rows per pass and deletes each row after broker acknowledgment. During an outage, monitor pending rows with `SELECT count(*) FROM booking_outbox;`. Unsent rows remain for retry.
 
 The record key is the booking ID as text. The JSON value contains `bookingId`, `seatId`, `amountPaise` and `bookedAt`. Delivery is at least once. Concurrent publishers or a crash after acknowledgment can produce duplicates. Consumers should deduplicate by booking ID. A confirmation does not indicate payment.
+
+## Confirmation consumer
+
+Before enabling Kafka, apply `db/007_booking_inbox.sql` after migration 006 and create a dead-letter topic named after the source topic with `.DLT` appended. The default is `seatlock.booking-confirmed.v1.DLT`. Grant the application read access to the source and write access to both topics.
+
+With `BOOKING_EVENTS_ENABLED=true`, the consumer group `seatlock-confirmation-inbox-v1` stores each booking confirmation once in `booking_inbox`. Identical redeliveries are safe. A malformed payload, a mismatched key or conflicting details for the same ID go directly to the dead-letter topic. Transient database failures get two retries one second apart before dead-letter delivery.
+
+Inspect the failed record and its exception headers before replaying it. Correct the cause, then republish the original valid confirmation to the source topic with the booking ID as its key. The consumer does not create bookings or change payment status.

@@ -1,5 +1,6 @@
 package io.github.hps03.seatlock.events;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import io.github.hps03.seatlock.api.BookingResponse;
 import java.time.Instant;
 import java.util.List;
@@ -19,7 +20,8 @@ public class BookingOutbox {
         this.enabled = enabled;
     }
 
-    public record Confirmation(long bookingId, long seatId, long amountPaise, Instant bookedAt) {}
+    public record Confirmation(long bookingId, long seatId, long amountPaise,
+                               @JsonFormat(shape = JsonFormat.Shape.STRING) Instant bookedAt) {}
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void enqueue(BookingResponse receipt) {

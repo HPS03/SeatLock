@@ -19,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
     "spring.datasource.password=",
     "spring.jpa.hibernate.ddl-auto=create-drop",
     "seatlock.booking.fee-paise=500",
-    "seatlock.kafka.enabled=true"
+    "seatlock.kafka.enabled=true",
+    "spring.kafka.listener.auto-startup=false"
 })
 class BookingServiceTest {
     @MockitoBean BookingPublisher publisher;
