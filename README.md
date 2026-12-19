@@ -156,3 +156,9 @@ Choose **View details** on any listed event for its date, time in IST, venue and
 Sign in, open **View details**, select one available seat and choose **Hold seat**. The countdown uses the expiry timestamp returned by Spring Boot. Closing and reopening the event in the same page resumes an active hold. Reloading the browser clears the local view but the server holds the seat until its deadline.
 
 Review the seat price, fee and total before choosing **Confirm booking**. The confirmation includes the quoted total in paise. If the price changes, refresh the quote and review the new amount. An expired hold requires a new selection. The receipt shows the booking ID and payment status. Confirmation does not charge a payment method.
+
+### My bookings
+
+Sign in and choose **My bookings** in the header. The dashboard lists five receipts per page, newest first. Expand a receipt to check the booking date, seat price and fee. Cancelled entries remain in the list.
+
+When the server has `DEMO_PAYMENTS_ENABLED=true`, eligible bookings offer **Simulate decline** and **Simulate approval**. A decline leaves the booking active and allows another attempt. Approval ends the simulation. These controls never collect payment credentials or transfer money.

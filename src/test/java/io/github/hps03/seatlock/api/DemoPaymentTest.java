@@ -40,6 +40,12 @@ class DemoPaymentTest {
         var booking = bookings.save(new Booking(owner, seat, now, 5000));
         String url = "/api/bookings/" + booking.getId() + "/demo-payment";
         String email = owner.getEmail();
+        mvc.perform(get("/api/bookings").with(user(email)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.demoPaymentsEnabled").value(true))
+                .andExpect(jsonPath("$.items[0].seatLabel").value("A1"))
+                .andExpect(jsonPath("$.items[0].event.title").value("Show"))
+                .andExpect(jsonPath("$.items[0].event.venueName").value("Stage"));
         String body = """
                 {"scenario":"APPROVE","expectedAmountPaise":5000}
                 """;

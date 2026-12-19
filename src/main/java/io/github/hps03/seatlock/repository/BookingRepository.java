@@ -2,6 +2,7 @@ package io.github.hps03.seatlock.repository;
 
 import io.github.hps03.seatlock.domain.Booking;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -19,5 +20,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     Optional<Booking> findBySeat_IdAndCancelledAtIsNull(Long seatId);
 
+    @EntityGraph(attributePaths = "seat.event.venue")
     Page<Booking> findByCustomer_IdOrderByBookedAtDescIdDesc(Long customerId, Pageable page);
 }

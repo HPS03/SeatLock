@@ -74,3 +74,23 @@ dd { margin: 2px 0 16px }
 .summary p { display: flex; justify-content: space-between; gap: 8px; margin: 10px 0 0 }
 .summary .total { border-top: 1px dashed #aaa; padding-top: 12px; font-size: 17px }
 .checkout [role=alert] { color: #9d311b }
+
+header { gap: 8px; flex-wrap: wrap }
+header b { margin-right: auto }
+dialog:has(.history) { width: min(560px, 94vw) }
+.history-bar { display: flex; align-items: center; gap: 8px; justify-content: space-between; flex-wrap: wrap }
+.history article { margin-top: 16px; padding: 18px; border: 1px solid #d7dce5; border-radius: 16px }
+.history article .history-bar { font-size: 14px; margin-bottom: 10px }
+.history p { margin: 6px 0 12px; color: #475575; font-size: 14px }
+.history [role=alert] { color: #9d311b }
+.history .badge { color: #723315; font-weight: bold; background: #ffebd9; padding: 4px 10px; border-radius: 16px }
+.history details { border-top: 1px dashed #c1c8d6; padding-top: 12px }
+.history summary { font-weight: 600; cursor: pointer }
+.simulation { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px }
+.simulation p { width: 100%; margin: 0 }
+@media (max-width: 440px) {
+  header button, header button.primary { padding: 10px 8px; font-size: 12px }
+  header b { font-size: 19px; gap: 5px }
+  header b i { padding: 0 7px }
+  .simulation button { width: 100% }
+}

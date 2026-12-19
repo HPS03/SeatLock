@@ -1,3 +1,4 @@
+import { History } from './History'
 import { forgetHolds } from './Checkout'
 import { useEffect, useState, type FormEvent } from 'react'
 import { authenticate, AuthError, currentUser } from './auth'
@@ -6,6 +7,7 @@ import { Dialog } from './Dialog'
 export function Account() {
   const [user, setUser] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [register, setRegister] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -68,6 +70,8 @@ export function Account() {
 
   const title = user ? 'My account' : register ? 'Create account' : 'Sign in'
   return <>
+    {user && <button onClick={() => setHistoryOpen(true)}>My bookings</button>}
+    {user && historyOpen && <History close={() => setHistoryOpen(false)} />}
     <button className="primary" onClick={() => { switchMode(false); setOpen(true) }}>
       {user ? 'My account' : 'Sign in'}
     </button>

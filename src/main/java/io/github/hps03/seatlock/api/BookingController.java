@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.security.Principal;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -18,7 +19,11 @@ public class BookingController {
     private final SeatLock lock;
     private final BookingService bookings;
 
-    public BookingController(SeatLock lock, BookingService bookings) {
+    private final boolean demoPaymentsEnabled;
+
+    public BookingController(SeatLock lock, BookingService bookings,
+                             @Value("${seatlock.demo-payments.enabled:false}") boolean demoPaymentsEnabled) {
+        this.demoPaymentsEnabled = demoPaymentsEnabled;
         this.lock = lock;
         this.bookings = bookings;
     }
@@ -37,7 +42,7 @@ public class BookingController {
                 () -> bookings.confirm(request.seatId(), principal.getName(), request.expectedTotalPaise()));
     }
 
-    public record History(List<BookingResponse> items, int page, int size, long total) {}
+    public record History(List<BookingResponse> items, int page, int size, long total, boolean demoPaymentsEnabled) {}
 
     @GetMapping
     public History history(Principal principal, @RequestParam(defaultValue = "0") int page,
@@ -46,6 +51,6 @@ public class BookingController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page or size");
         }
         var result = bookings.history(principal.getName(), page, size);
-        return new History(result.getContent(), page, size, result.getTotalElements());
+        return new History(result.getContent(), page, size, result.getTotalElements(), demoPaymentsEnabled);
     }
 }
