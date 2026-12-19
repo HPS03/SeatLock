@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { authenticate, currentUser } from '../src/auth.ts'
-import { loadDetails, countAvailable } from '../src/events.ts'
+import { loadDetails } from '../src/events.ts'
 
 test('registration uses JSON, login uses form data, and each POST gets fresh CSRF', async t => {
   let count = 0
@@ -27,12 +27,9 @@ test('a 401 on the session endpoint means signed out', async t => {
   assert.equal(await currentUser(), null)
 })
 
-test('details reject a different event and availability excludes occupied seats', async t => {
+test('details reject a different event', async t => {
   const signal = new AbortController().signal
-  t.mock.method(globalThis, 'fetch', async url => Response.json(url.endsWith('/seats')
-    ? [{ available: true }, { available: false }]
-    : { id: 2, venueId: 3, title: 'Concert', city: 'Gwalior', venueName: 'Hall', startsAt: '2030-01-01T12:00:00Z' }))
+  t.mock.method(globalThis, 'fetch', async url => Response.json({ id: 2, venueId: 3, title: 'Concert', city: 'Gwalior', venueName: 'Hall', startsAt: '2030-01-01T12:00:00Z' }))
   await assert.rejects(loadDetails(1, signal), /Invalid event/)
   assert.equal((await loadDetails(2, signal)).title, 'Concert')
-  assert.equal(await countAvailable(2, signal), 1)
 })

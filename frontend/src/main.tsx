@@ -2,7 +2,8 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Account } from './Account'
 import { Dialog } from './Dialog'
-import { countAvailable, loadDetails, loadEvents, type EventPage, type Show } from './events'
+import { Checkout } from './Checkout'
+import { loadDetails, loadEvents, type EventPage, type Show } from './events'
 import './style.css'
 
 const date = new Intl.DateTimeFormat('en-IN', {
@@ -15,7 +16,7 @@ const time = new Intl.DateTimeFormat('en-IN', {
 function Details({ id, close }: { id: number; close: () => void }) {
   const [attempt, setAttempt] = useState(0)
   const [show, setShow] = useState<Show | null>(null)
-  const [available, setAvailable] = useState<number | null>(null)
+  const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
@@ -23,31 +24,25 @@ function Details({ id, close }: { id: number; close: () => void }) {
     loadDetails(id, signal).then(result => {
       if (!signal.aborted) setShow(result)
     }).catch(() => { if (!signal.aborted) setFailed(true) })
-    countAvailable(id, signal).then(count => {
-      if (!signal.aborted) setAvailable(count)
-    }).catch(() => { if (!signal.aborted) setAvailable(-1) })
     return () => controller.abort()
   }, [id, attempt])
   const start = show && new Date(show.startsAt)
-  return <Dialog title="Event details" close={close}>
+  return <Dialog title="Event details" close={close} busy={busy}>
     <div aria-live="polite">
       {show && start ? <>
         <h3 className="show-title">{show.title}</h3>
         <dl>
           <dt>When</dt><dd>{date.format(start)} · {time.format(start)} IST</dd>
           <dt>Venue</dt><dd>{show.venueName}, {show.city}</dd>
-          <dt>Availability</dt><dd>{available === null ? 'Checking…' : available < 0
-            ? 'Seat count unavailable' : available === 0 ? 'No seats available'
-            : available + (available === 1 ? ' seat available' : ' seats available')}</dd>
         </dl>
       </> : <p>{failed ? 'Could not load this event.' : 'Loading event…'}</p>}
     </div>
-    <button onClick={() => {
+    {show && <Checkout eventId={id} busy={busy} setBusy={setBusy} />}
+    {!show && failed && <button onClick={() => {
       setFailed(false)
       setShow(null)
-      setAvailable(null)
       setAttempt(n => n + 1)
-    }}>{failed ? 'Try again' : 'Refresh details'}</button>
+    }}>Try again</button>}
   </Dialog>
 }
 

@@ -149,4 +149,10 @@ Run `npm test` for the API client tests and `npm run build` for type checking an
 
 Choose **Sign in** to log in or create an account. Registration requires a password of 12–128 characters. Sign in after registration. **My account** shows the current email and lets you sign out. The browser uses the Spring session cookie and requests a new CSRF token before each account action.
 
-Choose **View details** on any listed event for its date, time in IST, venue and available seat count. **Refresh details** checks the latest count. Viewing availability does not place a hold.
+Choose **View details** on any listed event for its date, time in IST, venue and available seat count. **Refresh seats** checks the latest count. Viewing availability does not place a hold.
+
+### Choose a seat and check out
+
+Sign in, open **View details**, select one available seat and choose **Hold seat**. The countdown uses the expiry timestamp returned by Spring Boot. Closing and reopening the event in the same page resumes an active hold. Reloading the browser clears the local view but the server holds the seat until its deadline.
+
+Review the seat price, fee and total before choosing **Confirm booking**. The confirmation includes the quoted total in paise. If the price changes, refresh the quote and review the new amount. An expired hold requires a new selection. The receipt shows the booking ID and payment status. Confirmation does not charge a payment method.

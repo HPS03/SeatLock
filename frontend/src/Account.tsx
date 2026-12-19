@@ -1,3 +1,4 @@
+import { forgetHolds } from './Checkout'
 import { useEffect, useState, type FormEvent } from 'react'
 import { authenticate, AuthError, currentUser } from './auth'
 import { Dialog } from './Dialog'
@@ -52,6 +53,7 @@ export function Account() {
         if (!account) throw new AuthError('Could not verify your session. Please sign in again.')
         setUser(account)
       }
+      forgetHolds()
       setEmail('')
       setOpen(false)
     } catch (cause) {

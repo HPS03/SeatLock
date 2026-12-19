@@ -61,3 +61,16 @@ dd { margin: 2px 0 16px }
   li button { justify-self: start }
   dialog { padding: 20px }
 }
+
+.checkout { display: grid; gap: 12px; border-top: 1px solid #dedfdf; padding-top: 16px }
+.checkout p { font-size: 14px; margin: 0 }
+.seats { display: grid; grid-template-columns: repeat(auto-fill,minmax(82px,1fr)); gap: 8px; max-height: 220px; overflow: auto; padding: 3px }
+.seats button { border-radius: 10px; padding: 9px 3px; overflow-wrap: anywhere }
+.seats button:disabled { background: #f0efec; opacity: .72 }
+.seats button[aria-pressed=true] { background: #ffac91; border-color: #aa4327; color: #172440 }
+.seats span { display: block; font-weight: 400; font-size: 12px }
+.summary { background: #f8f7f3; padding: 16px; border-radius: 14px }
+.summary [role=timer] { float: right; font-weight: bold; color: #9d311b; font-variant-numeric: tabular-nums }
+.summary p { display: flex; justify-content: space-between; gap: 8px; margin: 10px 0 0 }
+.summary .total { border-top: 1px dashed #aaa; padding-top: 12px; font-size: 17px }
+.checkout [role=alert] { color: #9d311b }

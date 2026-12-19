@@ -11,13 +11,17 @@ export async function currentUser(signal?: AbortSignal): Promise<string | null> 
 
 type Action = { type: 'login' | 'register'; email: string; password: string } | { type: 'logout' }
 
-export async function authenticate(action: Action) {
+export async function csrfHeaders() {
   // Spring rotates the token after login and logout.
   const csrf = await fetch('/api/auth/csrf', { cache: 'no-store' })
   if (!csrf.ok) throw new AuthError('Could not start a secure session. Please retry.')
   const { headerName, token } = await csrf.json()
   if (!headerName || !token) throw new AuthError('Missing session token. Please retry.')
-  const headers = new Headers({ [headerName]: token })
+  return new Headers({ [headerName]: token })
+}
+
+export async function authenticate(action: Action) {
+  const headers = await csrfHeaders()
   let body: BodyInit | undefined
   if (action.type !== 'logout') {
     const credentials = { email: action.email.trim(), password: action.password }
