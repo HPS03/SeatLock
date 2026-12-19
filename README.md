@@ -8,6 +8,31 @@ The original [SeatLock project](https://github.com/ShikharKothari0/SeatLock) is 
 
 The reference archive for this repository identifies [revision `875a0f2`](https://github.com/ShikharKothari0/SeatLock/tree/875a0f2ff97d78a28f9203eba5421bca47f6decc). See the [upstream commit history](https://github.com/ShikharKothari0/SeatLock/commits/master/) for the original development history and contributor credits.
 
+## Run locally with Docker Compose
+
+Use Docker Desktop with Linux containers or Docker Engine with Compose v2 supporting `--wait`. From the repository root, create a local configuration in PowerShell.
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+```
+
+Set `DB_PASSWORD` to a long random alphanumeric value before the first start. Keep it private and reuse it with the same database volume. Set `WEB_PORT` if port 8080 is busy. Save the file and run the following command.
+
+```powershell
+docker compose up --build --wait
+```
+
+Open [SeatLock](http://127.0.0.1:8080) on the configured port. Nginx serves React and forwards `/api/` to Spring Boot. Only the web port is published on localhost. Check [readiness](http://127.0.0.1:8080/ready) or run `docker compose logs api db redis web` to diagnose startup problems.
+
+PostgreSQL applies scripts 001 through 007 in order on a fresh volume. Existing volumes need any missing migrations applied manually. The catalogue starts empty. Register an account and follow the admin instructions below to create events. Run `docker compose exec db psql -U seatlock -d seatlock` to open the database console. Redis caching is enabled. Kafka and demo payments are disabled by default.
+
+Run `docker compose down` to stop the stack and retain the database. Changing the password in the file alone does not change the password stored in an existing volume.
+
+### Test a booking in isolation
+
+Run `python scripts/smoke.py` with Python 3.10+ and Docker Compose. The script uses a separate project, a random local port, a fresh database and simulated payments. It checks the frontend, account permissions, competing seat holds, fees, repeat confirmation, payment outcomes and booking history. It removes its own containers and volumes on exit.
+
 ## Run the backend
 
 Use Java 21 and Maven. Create a PostgreSQL database named `seatlock` owned by a login role named `seatlock`, or override `DB_URL` and `DB_USER` to use an existing database.
@@ -18,7 +43,7 @@ Run `mvn test` for the startup check. It uses an in-memory H2 database in Postgr
 
 ## Initialize PostgreSQL
 
-Before the first startup, run `psql -U seatlock -h localhost -d seatlock -v ON_ERROR_STOP=1 -f db/001_initial.sql` from the project root against an empty database. Adjust the connection flags for your environment.
+Before the first startup, run `psql -U seatlock -h localhost -d seatlock -v ON_ERROR_STOP=1 -f db/001_initial.sql` from the project root against an empty database. Repeat with each remaining SQL file in numerical order through 007 before starting the application. Adjust the connection flags for your environment.
 
 Seat labels are unique within an event. Prices and booked amounts use integer paise. Each booking records one seat and preserves the amount paid. A PostgreSQL partial unique index prevents duplicate active bookings while retaining cancellation history. The H2 startup check does not exercise that index.
 
