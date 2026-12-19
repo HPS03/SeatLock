@@ -40,3 +40,24 @@ nav { margin-top: 20px }
   header span { font-size: 12px }
   button { padding: 10px }
 }
+
+button.primary { color: white; background: #172440; border-color: #172440; padding-inline: 22px }
+button.primary:enabled:hover { background: #334874 }
+li { grid-template-columns: 190px minmax(0, 1fr) auto; gap: 16px }
+dialog { color: #172440; border: none; border-radius: 20px; padding: 28px; width: min(430px, 92vw); overflow-wrap: anywhere }
+dialog::backdrop { background: rgb(11 20 39 / 62%); backdrop-filter: blur(4px) }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px }
+.close { font-size: 24px; height: 40px; width: 40px; line-height: 1; padding: 0 }
+form { display: grid; gap: 14px }
+form p { margin: 0 }
+form label, dt { font-weight: 600; font-size: 14px }
+input { display: block; width: 100%; padding: 10px 12px; margin-top: 4px; color: inherit; border: 1px solid #aab3c3; border-radius: 10px; font: 16px/1.5 Arial, sans-serif }
+form span, dt { font-size: 14px; color: #556076 }
+form [role=alert] { color: #a63821 }
+.show-title { background: #172440; color: white; padding: 22px; border-left: 6px solid #ff8866; border-radius: 12px }
+dd { margin: 2px 0 16px }
+@media (max-width: 660px) {
+  li { grid-template-columns: minmax(0, 1fr); gap: 8px }
+  li button { justify-self: start }
+  dialog { padding: 20px }
+}

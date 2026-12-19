@@ -144,3 +144,9 @@ npm run dev
 Open the local URL printed by Vite. The event guide loads eight upcoming events per page and displays times in IST. Development and preview requests under `/api` go to `http://127.0.0.1:8080`. For production, serve `frontend/dist` and route `/api` to Spring Boot on the same origin.
 
 Run `npm test` for the API client tests and `npm run build` for type checking and the production bundle.
+
+### Account and event details
+
+Choose **Sign in** to log in or create an account. Registration requires a password of 12–128 characters. Sign in after registration. **My account** shows the current email and lets you sign out. The browser uses the Spring session cookie and requests a new CSRF token before each account action.
+
+Choose **View details** on any listed event for its date, time in IST, venue and available seat count. **Refresh details** checks the latest count. Viewing availability does not place a hold.

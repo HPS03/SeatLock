@@ -28,3 +28,22 @@ export async function loadEvents(page: number, signal: AbortSignal): Promise<Eve
   }
   return data
 }
+
+export async function loadDetails(id: number, signal: AbortSignal) {
+  const path = '/api/events/' + id
+  const response = await fetch(path, { signal })
+  if (!response.ok) throw new Error('Could not load event')
+  const show = await response.json()
+  if (!validShow(show) || show.id !== id) throw new Error('Invalid event')
+  return show
+}
+
+export async function countAvailable(id: number, signal: AbortSignal) {
+  const response = await fetch('/api/events/' + id + '/seats', { signal, cache: 'no-store' })
+  if (!response.ok) throw new Error('Could not load seats')
+  const seats = await response.json()
+  if (!Array.isArray(seats) || !seats.every(s => typeof s?.available === 'boolean')) {
+    throw new Error('Invalid seats')
+  }
+  return seats.filter(s => s.available).length
+}
