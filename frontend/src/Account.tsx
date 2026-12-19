@@ -1,11 +1,13 @@
+import { Admin } from './Admin'
 import { History } from './History'
 import { forgetHolds } from './Checkout'
 import { useEffect, useState, type FormEvent } from 'react'
-import { authenticate, AuthError, currentUser } from './auth'
+import { authenticate, AuthError, currentUser, type SessionUser } from './auth'
 import { Dialog } from './Dialog'
 
-export function Account() {
-  const [user, setUser] = useState<string | null>(null)
+export function Account({ refresh }: { refresh: () => void }) {
+  const [user, setUser] = useState<SessionUser | null>(null)
+  const [adminOpen, setAdminOpen] = useState(false)
   const [open, setOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [register, setRegister] = useState(false)
@@ -70,6 +72,8 @@ export function Account() {
 
   const title = user ? 'My account' : register ? 'Create account' : 'Sign in'
   return <>
+    {user?.admin && <button aria-label="Admin" onClick={() => setAdminOpen(true)}>Admin</button>}
+    {user?.admin && adminOpen && <Admin close={() => { setAdminOpen(false); refresh() }} />}
     {user && <button onClick={() => setHistoryOpen(true)}>My bookings</button>}
     {user && historyOpen && <History close={() => setHistoryOpen(false)} />}
     <button className="primary" onClick={() => { switchMode(false); setOpen(true) }}>
@@ -78,7 +82,7 @@ export function Account() {
     {open && <Dialog title={title} close={() => setOpen(false)} busy={busy}>
       <form onSubmit={submit}>
         {notice && <p role="status">{notice}</p>}
-        {user ? <p>{user}</p> : <>
+        {user ? <p>{user.email}</p> : <>
           <label>Email address<input type="email" required autoComplete="email" maxLength={254}
             value={email} onChange={e => setEmail(e.target.value)} /></label>
           <label>Password<input key={title} type="password" name="password" required

@@ -65,4 +65,25 @@ class EventControllerTest {
                 .andExpect(jsonPath("$.title").value("Music night"))
                 .andExpect(jsonPath("$.city").value("Gwalior"));
     }
+
+    @Test
+    void venueManagementRequiresAdminRoleAndCsrf() throws Exception {
+        String path = "/api/admin/venues";
+        String body = """
+                {"name":" Auditorium ","city":"Gwalior"}
+                """;
+        var admin = user("manager").roles("ADMIN");
+        var customer = user("fan").roles("CUSTOMER");
+        mvc.perform(get("/api/auth/me").with(admin)).andExpect(jsonPath("$.admin").value(true));
+        mvc.perform(get("/api/auth/me").with(customer)).andExpect(jsonPath("$.admin").value(false));
+        mvc.perform(get(path).with(customer)).andExpect(status().isForbidden());
+        mvc.perform(post(path).with(customer).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(body)).andExpect(status().isForbidden());
+        mvc.perform(post(path).with(admin).contentType(MediaType.APPLICATION_JSON)
+                .content(body)).andExpect(status().isForbidden());
+        mvc.perform(post(path).with(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(body)).andExpect(status().isCreated()).andExpect(jsonPath("$.name").value("Auditorium"));
+        mvc.perform(get(path).with(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].city").value("Gwalior"));
+    }
 }

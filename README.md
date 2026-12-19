@@ -44,7 +44,7 @@ All accounts start as customers. A database operator can grant event creation ri
 - `GET /api/events/{id}` returns event and venue details, including for past events.
 - `POST /api/admin/events` requires an admin session and the CSRF header. Send JSON with an existing venue ID, a title and a future timestamp, for example `{"venueId":1,"title":"Music night","startsAt":"2030-05-10T13:30:00Z"}`. Success returns 201 and the event URL in the Location header.
 
-On an empty database, create a venue first with `INSERT INTO venues (name, city) VALUES ('Auditorium', 'Gwalior') RETURNING id;` and use the returned ID.
+On an empty database, sign in as an administrator and choose **Admin → New venue**.
 
 ## Seat inventory
 
@@ -162,3 +162,14 @@ Review the seat price, fee and total before choosing **Confirm booking**. The co
 Sign in and choose **My bookings** in the header. The dashboard lists five receipts per page, newest first. Expand a receipt to check the booking date, seat price and fee. Cancelled entries remain in the list.
 
 When the server has `DEMO_PAYMENTS_ENABLED=true`, eligible bookings offer **Simulate decline** and **Simulate approval**. A decline leaves the booking active and allows another attempt. Approval ends the simulation. These controls never collect payment credentials or transfer money.
+
+### Admin dashboard
+
+Sign in with an existing administrator account. The dashboard appears only when the current Spring session has the admin role. Spring Security enforces permissions on the venue, event and seat creation endpoints. Public registration creates customer accounts.
+
+1. Choose **Admin → New venue** to enter a venue and city, or **New event** to select an existing venue.
+2. Supply a title and a future start time in Indian Standard Time. Publishing immediately lists the event.
+3. Add seats one at a time. Enter a unique label within the event and a rupee price with up to two decimal places. For example, ₹125.50 is saved as 12550 paise.
+4. Return to **Events → Manage seats** to review availability or add inventory. Closing the dashboard refreshes the public event guide.
+
+The dashboard uses `GET /api/admin/venues` and `POST /api/admin/venues` for venue selection and creation. All writes require the session CSRF token.

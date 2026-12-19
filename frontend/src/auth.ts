@@ -1,12 +1,14 @@
 export class AuthError extends Error {}
 
-export async function currentUser(signal?: AbortSignal): Promise<string | null> {
+export type SessionUser = { email: string; admin: boolean }
+
+export async function currentUser(signal?: AbortSignal): Promise<SessionUser | null> {
   const response = await fetch('/api/auth/me', { signal, cache: 'no-store' })
   if (response.status === 401) return null
   if (!response.ok) throw new AuthError('Could not check your session. Please retry.')
   const account = await response.json()
   if (!account || typeof account.email !== 'string') throw new AuthError('Invalid account response.')
-  return account.email
+  return { email: account.email, admin: account.admin === true }
 }
 
 type Action = { type: 'login' | 'register'; email: string; password: string } | { type: 'logout' }

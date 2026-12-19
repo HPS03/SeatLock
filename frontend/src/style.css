@@ -94,3 +94,18 @@ dialog:has(.history) { width: min(560px, 94vw) }
   header b i { padding: 0 7px }
   .simulation button { width: 100% }
 }
+
+dialog:has(.admin) { width: min(560px, 94vw) }
+.admin .tabs, .admin article { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.admin .tabs { padding-bottom: 18px }
+.admin [aria-pressed=true] { background: #172440; color: white }
+.admin article { justify-content: space-between; padding: 14px 0; border-bottom: 1px solid #dee1e7; font-size: 14px }
+.admin article strong { font-size: 16px }
+.admin form { margin-bottom: 18px; padding: 16px; background: #f8f7f3; border-radius: 12px; grid-template-columns: minmax(0,1fr) }
+.admin select { width: 100%; padding: 10px; font: inherit; background: white; color: inherit; border: 1px solid #aab3c3; border-radius: 10px; margin-top: 4px }
+.admin [role=status] { color: #12654d }
+.admin [role=alert] { color: #9d311b }
+@media (max-width: 490px) {
+  header:has(button[aria-label="Admin"]) b { flex-basis: 100%; justify-content: flex-start }
+  .admin .tabs button { font-size: 12px; padding: 10px 7px }
+}

@@ -6,7 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import java.security.Principal;
+import org.springframework.security.core.Authentication;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -57,7 +57,9 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public Map<String, String> me(Principal principal) {
-        return Map.of("email", principal.getName());
+    public Map<String, Object> me(Authentication principal) {
+        boolean admin = principal.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        return Map.of("email", principal.getName(), "admin", admin);
     }
 }

@@ -58,7 +58,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/**").denyAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/events", "/api/events/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/admin/events",
+                        .requestMatchers(HttpMethod.GET, "/api/admin/venues").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/admin/venues", "/api/admin/events",
                                 "/api/admin/events/{eventId}/seats").hasRole("ADMIN")
                         .requestMatchers("/api/admin/**").denyAll()
                         .anyRequest().authenticated())

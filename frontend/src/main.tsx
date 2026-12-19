@@ -76,7 +76,7 @@ function App() {
   }
 
   return <main>
-    <header><b><i aria-hidden="true">S</i>SeatLock</b><Account /></header>
+    <header><b><i aria-hidden="true">S</i>SeatLock</b><Account refresh={() => go(0)} /></header>
     {selected !== null && <Details id={selected} close={() => setSelected(null)} />}
     <section className="hero">
       <div><small>LIVE EVENTS</small><h1>Find your next<br />night out<span>.</span></h1></div>
