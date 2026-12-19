@@ -2,11 +2,21 @@
 
 SeatLock is a seat-booking system that handles competing requests for the same seats. Its main workflow covers event discovery, temporary seat holds, checkout and booking confirmation.
 
-## Project origin
+**[Run locally](#run-locally-with-docker-compose) · [Make a first booking](#make-a-first-booking) · [Prepare a deployment](docs/deployment.md) · [Project origin](#project-origin)**
 
-The original [SeatLock project](https://github.com/ShikharKothari0/SeatLock) is maintained by [Shikhar Kothari](https://github.com/ShikharKothari0).
+## How booking works
 
-The reference archive for this repository identifies [revision `875a0f2`](https://github.com/ShikharKothari0/SeatLock/tree/875a0f2ff97d78a28f9203eba5421bca47f6decc). See the [upstream commit history](https://github.com/ShikharKothari0/SeatLock/commits/master/) for the original development history and contributor credits.
+The React client uses a Spring Boot API with session authentication. Two customers can see the same available seat. When they both request it, Redis serializes the attempts and PostgreSQL records the winning hold. The other customer receives HTTP 409 and can choose another seat. The winner has up to five minutes to confirm. A unique database index prevents two active bookings for one seat.
+
+| Component | Role |
+| --- | --- |
+| React, TypeScript and Vite | Event catalogue, seat selection, checkout, history and admin dashboard |
+| Java 21 and Spring Boot | Authentication, permissions, pricing and booking transactions |
+| PostgreSQL 16 | Persistent accounts, inventory, holds, bookings and event records |
+| Redis 7.4 | Seat locks and optional event cache |
+| Nginx | Single browser origin for the web app and API in Compose |
+
+Payment simulation is optional. No real money changes hands. The local stack runs without Kafka.
 
 ## Run locally with Docker Compose
 
@@ -29,6 +39,20 @@ PostgreSQL applies scripts 001 through 007 in order on a fresh volume. Existing 
 
 Run `docker compose down` to stop the stack and retain the database. Changing the password in the file alone does not change the password stored in an existing volume.
 
+### Make a first booking
+
+1. Register a local account under **Sign in**. To create the first admin, open the database console with `docker compose exec db psql -U seatlock -d seatlock`.
+2. Replace the example email below with your registered email. Verify the account before granting access. The update should return exactly one row.
+
+   ```sql
+   SELECT id, email FROM app_users WHERE email = 'admin@example.org';
+   UPDATE app_users SET is_admin = true
+   WHERE email = 'admin@example.org' RETURNING id, email;
+   ```
+
+3. Exit with `\q`, sign out and sign back in. Under **Admin**, create a venue, a future event and a seat. Use a zero price with the default zero fee for a free booking.
+4. In a private browser window, register and sign in as a customer. Select the event, hold the seat, review the total and confirm. Check **My bookings** for a single receipt.
+
 ### Test a booking in isolation
 
 Run `python scripts/smoke.py` with Python 3.10+ and Docker Compose. The script uses a separate project, a random local port, a fresh database and simulated payments. It checks the frontend, account permissions, competing seat holds, fees, repeat confirmation, payment outcomes and booking history. It removes its own containers and volumes on exit.
@@ -39,7 +63,7 @@ Use Java 21 and Maven. Create a PostgreSQL database named `seatlock` owned by a 
 
 Set `DB_PASSWORD` in your shell or IDE before running `mvn spring-boot:run`. The default JDBC URL is `jdbc:postgresql://localhost:5432/seatlock`. The HTTP port defaults to 8080 and can be changed with `PORT`. Hibernate validates the schema without creating or changing tables.
 
-Run `mvn test` for the startup check. It uses an in-memory H2 database in PostgreSQL compatibility mode and requires no PostgreSQL credentials.
+Run `mvn test` for the backend suite, including the startup check. It uses an in-memory H2 database in PostgreSQL compatibility mode and requires no PostgreSQL credentials.
 
 ## Initialize PostgreSQL
 
@@ -198,3 +222,9 @@ Sign in with an existing administrator account. The dashboard appears only when 
 4. Return to **Events → Manage seats** to review availability or add inventory. Closing the dashboard refreshes the public event guide.
 
 The dashboard uses `GET /api/admin/venues` and `POST /api/admin/venues` for venue selection and creation. All writes require the session CSRF token.
+
+## Project origin
+
+The original [SeatLock project](https://github.com/ShikharKothari0/SeatLock) is maintained by [Shikhar Kothari](https://github.com/ShikharKothari0).
+
+The reference archive for this repository identifies [revision `875a0f2`](https://github.com/ShikharKothari0/SeatLock/tree/875a0f2ff97d78a28f9203eba5421bca47f6decc). See the [upstream commit history](https://github.com/ShikharKothari0/SeatLock/commits/master/) for the original development history and contributor credits.
