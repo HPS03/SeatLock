@@ -98,6 +98,9 @@ function App() {
         <button disabled={(data.page + 1) * data.size >= data.total} onClick={() => go(data.page + 1)}>Next →</button>
       </nav>}
     </section>
+    <footer className="project-credit">
+      SeatLock · Maintained by <a href="https://github.com/HPS03/SeatLock">Hitesh Pratap Singh</a>
+    </footer>
   </main>
 }
 

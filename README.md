@@ -1,8 +1,10 @@
 # SeatLock
 
+**Repository owned and maintained by [Hitesh Pratap Singh (@HPS03)](https://github.com/HPS03)** · [HPS03/SeatLock](https://github.com/HPS03/SeatLock)
+
 SeatLock is a seat-booking system that handles competing requests for the same seats. Its main workflow covers event discovery, temporary seat holds, checkout and booking confirmation.
 
-**[Run locally](#run-locally-with-docker-compose) · [Make a first booking](#make-a-first-booking) · [Prepare a deployment](docs/deployment.md) · [Project origin](#project-origin)**
+**[Run locally](#run-locally-with-docker-compose) · [Make a first booking](#make-a-first-booking) · [Prepare a deployment](docs/deployment.md)**
 
 ## How booking works
 
@@ -223,8 +225,4 @@ Sign in with an existing administrator account. The dashboard appears only when 
 
 The dashboard uses `GET /api/admin/venues` and `POST /api/admin/venues` for venue selection and creation. All writes require the session CSRF token.
 
-## Project origin
-
-The original [SeatLock project](https://github.com/ShikharKothari0/SeatLock) is maintained by [Shikhar Kothari](https://github.com/ShikharKothari0).
-
-The reference archive for this repository identifies [revision `875a0f2`](https://github.com/ShikharKothari0/SeatLock/tree/875a0f2ff97d78a28f9203eba5421bca47f6decc). See the [upstream commit history](https://github.com/ShikharKothari0/SeatLock/commits/master/) for the original development history and contributor credits.
+[Source credits](docs/credits.md)

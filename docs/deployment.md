@@ -1,5 +1,7 @@
 # SeatLock deployment guide
 
+[HPS03/SeatLock](https://github.com/HPS03/SeatLock) · Maintained by [Hitesh Pratap Singh](https://github.com/HPS03)
+
 Use this procedure for a private, single-host trial with Docker Compose v2. Run commands from the repository root. The [local setup](../README.md#run-locally-with-docker-compose) explains how to create the initial configuration. The default stack binds to the host loopback interface.
 
 ## Before starting

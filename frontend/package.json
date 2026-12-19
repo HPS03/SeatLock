@@ -1,6 +1,12 @@
 {
   "name": "seatlock-web",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HPS03/SeatLock.git",
+    "directory": "frontend"
+  },
+  "contributors": ["Hitesh Pratap Singh (https://github.com/HPS03)"],
   "version": "0.1.0",
   "type": "module",
   "scripts": {

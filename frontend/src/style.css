@@ -109,3 +109,6 @@ dialog:has(.admin) { width: min(560px, 94vw) }
   header:has(button[aria-label="Admin"]) b { flex-basis: 100%; justify-content: flex-start }
   .admin .tabs button { font-size: 12px; padding: 10px 7px }
 }
+
+.project-credit { margin-top: 40px; padding-top: 18px; border-top: 1px solid #d6d9df; color: #556076; font-size: 14px }
+.project-credit a { color: #172440; text-underline-offset: 3px }
